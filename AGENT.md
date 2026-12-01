@@ -42,6 +42,11 @@ repeatable (no hand edits of `gen/`).
 
 1. **Check upstream changed**: `git -C ../NABU-LIB log -1 --format=%h` / diff of `NABULIB/*`
    (the previous values are in the old `gen/report.txt`; copy it aside before regenerating).
+   **Also look for new files.** `split.py` only reads files listed under `sources:` in
+   `manifest.yaml`, so a new upstream `.h`/`.c` is silently ignored (and `0 unmapped` says nothing
+   about it). List `NABULIB/*.{h,c}`, compare with `sources:` and `public_c_files`, and
+   `git -C ../NABU-LIB log --diff-filter=A --name-status -- NABULIB` for recent additions. Add each
+   new file to the manifest (or note why it is excluded), and name every new/unlisted file in your report.
 2. **Regenerate and build**: `make` (runs `tools/split.py` then builds both libs).
    Read `gen/report.txt`; its header records the upstream commit, the `NABU-LIB.h` "last updated"
    date and the z88dk version used, so a changed result can be attributed to upstream or to the

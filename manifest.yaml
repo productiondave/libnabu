@@ -19,6 +19,8 @@ sources:
   - RetroNET-IAControl.h
   - RetroNET-CPMDrive.h
   - RetroNET-Multiplayer.h
+  - RetroNET-AudioRecorder.h
+  - RetroNET-Speech.h
   - DirEntryReader.c       # needs copyBuf/UpperStr from the program, see public_c_files
 
 # Drop empty '#warning' lines from generated headers (z88dk 2.5 prints garbage for them)
@@ -52,7 +54,7 @@ selector_prefixes: [FONT_]
 
 # Units listed here are exploded into one object per symbol after assignment; symbols that
 # depend on each other cyclically are merged automatically (see Gen.explode in tools/split.py).
-per_function: [multiplayer, ia_control, rn_file, rn_dir, rn_tcp, rn_shell, rn_misc, cpm_drive,
+per_function: [multiplayer, ia_control, rn_audiorec, rn_speech, rn_file, rn_dir, rn_tcp, rn_shell, rn_misc, cpm_drive,
                vdp_init, vdp_screen, vdp_sprite, vdp_gfx, direntry, vt52]
 
 # __naked functions that are libraries of asm helpers: one object per helper (see
@@ -69,6 +71,8 @@ file_defaults:
   RetroNET-IAControl.h: ia_control
   RetroNET-CPMDrive.h: cpm_drive
   RetroNET-Multiplayer.h: multiplayer
+  RetroNET-AudioRecorder.h: rn_audiorec
+  RetroNET-Speech.h: rn_speech
   RetroNET-FileStore.c: rn_misc
   RetroNET-FileStore.h: rn_misc
 default_unit: misc                   # anything landing here is reported as UNMAPPED
@@ -149,6 +153,8 @@ retro:
     - RetroNET-IAControl.h
     - RetroNET-CPMDrive.h
     - RetroNET-Multiplayer.h
+    - RetroNET-AudioRecorder.h
+    - RetroNET-Speech.h
 
   # Symbols (regex) dropped from whatever unit upstream puts them in. Includes the ones that
   # `replace` below provides again in Retro form.
