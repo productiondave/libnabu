@@ -1,4 +1,4 @@
-# manifest.yaml - the only hand-maintained input to tools/split.py.
+# manifest.yaml - with retro/src/*.c, the only hand-maintained input to tools/split.py.
 # Maps upstream symbols to library units (one unit == one .c == one object in the .lib).
 # The linker only pulls in the objects a program references, so group things that are
 # always used together, and keep rarely-used or big things (fonts, filestore, sprites) apart.

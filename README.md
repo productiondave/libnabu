@@ -17,8 +17,8 @@ Requirements: z88dk 2.5 with SDCC (default location `../z88dk-2.5/z88dk`), Pytho
 PyYAML, and an upstream checkout (default `../NABU-LIB/NABULIB`).
 
 ```sh
-make              # generate gen/ and build both libraries
-make smoke        # link-only smoke test against both libraries
+make -j$(nproc)   # generate gen/ and build all three libraries (slow without -j)
+make smoke        # link-only smoke test against each library
 make check        # verify every symbol upstream's headers declare exists in each library
 make clean        # remove build/   (distclean also empties gen/)
 ```
@@ -26,7 +26,7 @@ make clean        # remove build/   (distclean also empties gen/)
 Override locations in `Make.local` (see `Make.local.example`) or on the command line:
 
 ```sh
-make Z88DIR=/path/to/z88dk UPSTREAM=/path/to/NABU-LIB/NABULIB
+make -j$(nproc) Z88DIR=/path/to/z88dk UPSTREAM=/path/to/NABU-LIB/NABULIB
 ```
 
 Outputs:
@@ -37,6 +37,12 @@ Outputs:
 | `build/cpm/nabu_cpm.lib` | NABU CP/M (`.com`) | `+cpm -DBIN_TYPE=BIN_CPM -O3 --opt-code-speed` |
 | `build/retro/nabu_retro.lib` | Z80-Retro SBC, CP/M (`.com`) | `+cpm -DBIN_TYPE=BIN_CPM -DTARGET_RETRO -O3 --opt-code-speed`, headers in `gen/retro/include` |
 | `gen/include/*.h` | headers to compile against | |
+
+## What's included
+
+NABU-LIB itself (including F18A detection), NabuTracker (V1 and V2), `patterns.h`, `DirEntryReader`,
+and the RetroNET modules: FileStore, IAControl, CPMDrive, Multiplayer, Plugin, Math, Speech and
+AudioRecorder. The Z80-Retro library has no RetroNET.
 
 ## Using the library
 
@@ -82,6 +88,7 @@ step with upstream is in [AGENT.md](AGENT.md). Verified on hardware with the nab
 - **`DISABLE_*`** still works. Where upstream uses it inside a function (`initNABULib`,
   `getChar`), the library has one prebuilt variant per combination and the header picks the right
   one from your defines. Define them *before* including `NABU-LIB.h`, as before.
+- **Configuration `#warning`s** in the headers can be silenced with `-DNABU_NO_CONFIG_WARNINGS`.
 - **Fonts**: `#define FONT_STANDARD` and `ASCII` work as before, but only the chosen font is linked.
 - **`inline`** helpers (`ayWrite`, `vdp_setRegister`, ...) are ordinary calls, not expanded at the
   call site, so they are a little slower than upstream.
@@ -98,8 +105,8 @@ manifest.yaml  --+
 upstream NABULIB-+                                                          (tools/order_objs.py orders the objects)
 ```
 
-- `manifest.yaml` is the only hand-maintained input: which upstream files to process and which
-  unit (object) each symbol belongs in.
+- `manifest.yaml` says which upstream files to process and which unit (object) each symbol belongs
+  in. With the hand-written Z80-Retro units in `retro/src/`, it is the only hand-maintained input.
 - `tools/split.py` parses the upstream C, turns definitions into declarations for the headers,
   and writes one `.c` per unit.
 - `tools/order_objs.py` orders objects so dependents come first (z80asm scans a library once) and
@@ -109,7 +116,7 @@ upstream NABULIB-+                                                          (too
 
 ## Updating when upstream changes
 
-Rebuild with `make`, then fix anything reported in `gen/report.txt` by editing `manifest.yaml`
+Rebuild with `make -j$(nproc)`, then fix anything reported in `gen/report.txt` by editing `manifest.yaml`
 (or `tools/split.py` for a genuinely new kind of construct). Never edit `gen/`.
 The full procedure, a table of how each upstream construct is handled, known failure modes and
 the report to produce are in [AGENT.md](AGENT.md), written so an agent can repeat the process.
@@ -123,6 +130,7 @@ tools/order_objs.py  object ordering / cycle check
 tools/check_api.py   public API cross-check (make check)
 Makefile             build
 AGENT.md             regeneration procedure
+retro/               Z80-Retro hand-written units and DELTA.md
 tests/smoke/         link-only smoke test
 examples/tetris/     example program (copy of nabu-games/tetris)
 gen/                 generated headers and sources (not committed)
@@ -131,12 +139,12 @@ build/               objects and libraries (not committed)
 
 ## Status
 
-Compiles and links for both targets with z88dk 2.5 (v26997-37960a1a59-20261111); verified by
-link checks only (no emulator or hardware
-testing yet). `make check` confirms the libraries export the full public API.
+All three libraries build with z88dk 2.5 (v26997-37960a1a59-20261111). The NABU libraries have been
+run on real NABU hardware, and the Z80-Retro library on a Z80-Retro and a Nouveau (see above).
+`make check` confirms each library exports the public API (less what the Z80-Retro cannot have).
 
 ## Licence and credits
 
 NABU-LIB is by DJ Sures (<https://nabu.ca>, <https://github.com/DJSures/NABU-LIB>) and the generated
-library contains his code; see upstream for its licence. The tetris example comes from
+library contains his code; his licence is reproduced in [LICENSE.md](LICENSE.md). The tetris example comes from
 nabu-games, which is under its own licence (`LICENSE.md` in that project).

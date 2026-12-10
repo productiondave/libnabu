@@ -1,8 +1,8 @@
 # libnabu - multi-object z88dk library generated from upstream NABU-LIB.
 #
-#   make            generate sources (tools/split.py) and build both libraries
+#   make            generate sources (tools/split.py) and build all three libraries (use -j)
 #   make gen        only (re)generate gen/
-#   make nabu|cpm   only one library
+#   make nabu|cpm|retro   only one library
 #   make clean      remove build/ (gen/ is kept; make distclean removes it too)
 #
 # Outputs: build/nabu/nabu_hb.lib   (+nabu,  BIN_TYPE=BIN_HOMEBREW)

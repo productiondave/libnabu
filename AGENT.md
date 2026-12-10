@@ -2,7 +2,8 @@
 
 libnabu turns the upstream **single-header** NABU-LIB (`NABU-LIB.h` `#include`s `NABU-LIB.c`)
 into a proper z88dk library: one object per *unit*, packed into `nabu_hb.lib` (+nabu,
-`BIN_TYPE=BIN_HOMEBREW`) and `nabu_cpm.lib` (+cpm, `BIN_TYPE=BIN_CPM`). Upstream will not move
+`BIN_TYPE=BIN_HOMEBREW`), `nabu_cpm.lib` (+cpm, `BIN_TYPE=BIN_CPM`) and `nabu_retro.lib` (Z80-Retro,
+see the last section). Upstream will not move
 away from the single-header pattern, so this conversion is **repeatable**: it is redone whenever
 upstream changes. This file is the procedure for doing that.
 
@@ -25,9 +26,11 @@ upstream changes. This file is the procedure for doing that.
 ```
 manifest.yaml        hand-maintained: sources, symbol->unit rules, special files
 tools/split.py       upstream -> gen/   (headers, units, units.txt, symbols.txt, report.txt)
+tools/check_api.py   public API cross-check (make check)
 tools/order_objs.py  orders objects dependents-first for the .lib; fails on unit cycles
-Makefile             make [gen|libs|nabu|cpm|smoke|clean|distclean]
-tests/smoke/         tiny program linked against each lib (link-only check)
+Makefile             make [gen|libs|nabu|cpm|retro|smoke|check|clean|distclean]
+tests/smoke/         tiny programs linked against each lib (link-only check)
+retro/               Z80-Retro hand-written units and DELTA.md
 examples/tetris/     real program built against the libs (copy of nabu-games/tetris)
 gen/include/         headers users compile against (-I gen/include)
 gen/src/             one .c per unit
@@ -47,7 +50,8 @@ repeatable (no hand edits of `gen/`).
    about it). List `NABULIB/*.{h,c}`, compare with `sources:` and `public_c_files`, and
    `git -C ../NABU-LIB log --diff-filter=A --name-status -- NABULIB` for recent additions. Add each
    new file to the manifest (or note why it is excluded), and name every new/unlisted file in your report.
-2. **Regenerate and build**: `make` (runs `tools/split.py` then builds both libs).
+2. **Regenerate and build**: `make -j$(nproc)` (runs `tools/split.py` then builds all three libs;
+   use `-j` for every build, it is slow otherwise).
    Read `gen/report.txt`; its header records the upstream commit, the `NABU-LIB.h` "last updated"
    date and the z88dk version used, so a changed result can be attributed to upstream or to the
    compiler. Include these in your report.
@@ -56,21 +60,22 @@ repeatable (no hand edits of `gen/`).
    Give each new symbol a home in `manifest.yaml` `rules` (first match wins), grouping by
    *what is always used together*, and rare/big things (fonts, filestore, sprites, multiplayer)
    apart. `python3 tools/split.py --list` prints every item the parser found.
-4. **Fix compile errors** (see the table below), re-run `make`.
+4. **Fix compile errors** (see the table below), re-run `make -j$(nproc)`.
 5. **Fix unit cycles.** `make` fails with `order_objs: dependency cycle: a -> b -> a`. z80asm scans
    a library once, so no ordering satisfies a cycle. Move the one or two symbols that close the
    loop into the right unit (the loop is usually a single symbol; `z88dk-z80nm build/nabu/x.o`
    shows Symbols (`G`) and Externs (`U`)).
-6. **Run the checks** (all must pass, for both libs):
+6. **Run the checks** (all must pass, for all libs):
    - `make check` (public API cross-check): every function/variable upstream's headers declare must
      exist in each lib. `MISSING` = upstream defines it but the lib lacks it (fix grouping/
      transformation; exit 1). `WARNING ... never defined upstream` = upstream bug (declared, no
      body; e.g. `vt_foregroundColor`) - not an error, mention it in the report.
-   - `make smoke` links `tests/smoke/main.c` against both libs.
+   - `make smoke` links `tests/smoke/main.c` against the NABU libs and `retro_main.c` against the
+     Retro lib.
    - `make -C examples/tetris` builds `000001.nabu` and `tetris.com`.
    - Confirm pruning still works: in the `.map` of the smoke/tetris build, units for features the
      program doesn't use (`vdp_sprite`, `vdp_gfx`, `rn_*`, `multiplayer`, other `font_*`,
-     `nabutracker`) must NOT appear; a G1-only program must not link `vdp_text`.
+     `nabutracker`, `nabutracker2`, `vdp_detect`) must NOT appear; a G1-only program must not link `vdp_text`.
    - With `-DDISABLE_HCCA_RX_INT`, the `initNABULib__no_HCCA_RX_INT` variant links and `hcca_rx`
      does not.
 7. **Report** (below).
@@ -90,6 +95,8 @@ repeatable (no hand edits of `gen/`).
 | `DISABLE_*` **inside** a function/asm body (`initNABULib`, `getChar`) | one unit per combination (`name__no_X__no_Y`); header redirects `name` by macro from the user's `DISABLE_*` defines |
 | units listed in `per_function` (manifest) | exploded into one object per symbol after rule assignment; symbols that reference each other cyclically are merged automatically (reported in `gen/report.txt`) |
 | `BIN_TYPE` conditionals | preserved; library built once per `BIN_TYPE`; CP/M-only units are skipped for homebrew via `units.txt` |
+| `__naked` libraries of asm helpers (`asm_split`) | one object per helper, named by its label |
+| `#warning` lines with text | wrapped in `#ifndef NABU_NO_CONFIG_WARNINGS` |
 | `FONT_*` (`selector_prefixes`) | each guarded `ASCII` becomes `ASCII_<FONT>` in its own unit; header does `#define ASCII ASCII_<FONT>` |
 | header-only RetroNET files (functions defined in `.h`) | prototypes in header, bodies in units |
 | `.c` with no `.h` meant to be included (`DirEntryReader.c`, `public_c_files`) | public `<stem>.h` generated; `unit_prelude` declares what the program must supply |
@@ -148,8 +155,10 @@ must stay byte-identical, check with a `diff -r` of `gen/include`, `gen/src`).
 - **`vdp_refreshViewPort` is a fixed contract.** `retro/src/vdp_buffer_refresh.c` is the fork's
   routine (z80retro-lib 8262f71): `outi` / `jp nz`, 26 T-states per byte, so a full refresh fits the
   VDP blanking window at 60 fps. Never replace it with upstream's `nl_outBlock` call or add pacing.
-  After any change run the check below. The other bulk writers (`nl_outA`, `nl_outBlock`, `nl_fill`)
-  are padded to the fork's `vdp_put` spacing (about 5.6-6.0 us per byte at 10 MHz).
+  After any change run the check below. The other writers (`nl_outA`, `nl_outBlock`, `nl_fill`,
+  and `nl_vramDelay`, which `retro.patch` inserts into upstream's own VRAM loops) are padded as set
+  by `retro.vram_pad` (`block: 6` = 124 T-states, 12.4 us per byte at 10 MHz, about the fork's
+  spacing; 6 us garbled patterns on hardware).
 - **After an upstream update**, for each `retro.replace` file compare it with the upstream function
   it replaces (`git -C ../NABU-LIB diff <old>..<new> -- NABULIB/NABU-LIB.c`) and re-check:
   1. register contracts of the `nl_*` helpers the replacements call or replace (`nl_outA`,
@@ -159,6 +168,6 @@ must stay byte-identical, check with a `diff -r` of `gen/include`, `gen/src`).
   3. anything new upstream that touches NABU-only hardware (HCCA, AY, keyboard ISR, `0xFF2x` BIOS
      variables, the `dec c` latch/data trick in `initNABULIBAudio`). Add it to `retro.remove` or
      `retro.replace` and to `retro/DELTA.md`.
-  Then `make`, `make check` (reports the intentionally absent set), `make smoke`, and verify the
+  Then `make -j$(nproc)`, `make check` (reports the intentionally absent set), `make smoke`, and verify the
   refresh loop bytes (`ed a3 c2 ..` = `outi` / `jp nz`) in the linked `smoke_retro` binary.
 - **Test status:** snake, tetris and invaders (nabu-games) verified on a Z80-Retro and on the Nouveau board with `vram_pad: {block: 6, a: 4, loop: 1}`. The audio path (0xB0/0xB1) is exercised by the Nouveau only. Not covered: `vdp_plotHires`/`vdp_plotColor`, `vdp_getCharAtLocationVRAM` (read-back path, still upstream's 3.58 MHz read delay).

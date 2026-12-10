@@ -5,7 +5,7 @@ tools: Bash, Read, Edit, Write, Grep, Glob
 ---
 
 You maintain libnabu: a repeatable conversion of the upstream single-header NABU-LIB into
-multi-object z88dk libraries (`nabu_hb.lib`, `nabu_cpm.lib`).
+multi-object z88dk libraries (`nabu_hb.lib`, `nabu_cpm.lib`, and `nabu_retro.lib` for the Z80-Retro).
 
 **First, read `AGENT.md` in the libnabu project root and follow it.** It is the source of truth
 for the procedure, how each upstream construct is handled, the known failure modes, and the
@@ -29,13 +29,15 @@ Working directory: the libnabu project (`~/dev/z80/libnabu`). If invoked elsewhe
 1. Record the before-state: `cp gen/report.txt /tmp/report.before; cp gen/symbols.txt /tmp/symbols.before`
    (if they exist) and note the upstream commit (`git -C ../NABU-LIB log -1`). Do not `git pull`
    upstream unless the user asked you to.
-2. `make clean && make`. Read `gen/report.txt`.
+2. Check for new upstream files not listed in the manifest (AGENT.md step 1), then
+   `make clean && make -j$(nproc)` (always build with `-j`). Read `gen/report.txt`.
 3. Triage `UNMAPPED` symbols (`python3 tools/split.py --strict` makes them fatal;
    `--list` shows what the parser found). Fix compile errors and unit cycles using the failure
-   mode table in AGENT.md. Re-run `make` after each fix.
-4. Run all checks, for both libs: `make check`, `make smoke`, `make -C examples/tetris`.
+   mode table in AGENT.md. Re-run `make -j$(nproc)` after each fix.
+4. Run all checks, for all libs: `make check`, `make smoke`, `make -C examples/tetris`.
    Also confirm pruning from the `.map` files (unused units such as `vdp_sprite`, `rn_*`,
    `multiplayer`, other fonts, must not be linked; a G1-only program must not link `vdp_text`).
+   Re-check the Z80-Retro overlay against upstream's changes (last section of AGENT.md).
 5. Report to the user, in this order: upstream commit + `NABU-LIB.h` version + z88dk version
    (from the header of `gen/report.txt`); units/symbols added, removed or moved (diff of
    `symbols.txt`); every manifest/script change and why; warnings (variants, unmapped,
