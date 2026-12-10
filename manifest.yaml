@@ -19,8 +19,10 @@ sources:
   - RetroNET-IAControl.h
   - RetroNET-CPMDrive.h
   - RetroNET-Multiplayer.h
-  - RetroNET-AudioRecorder.h
+  - RetroNET-Plugin.h
+  - RetroNET-Math.h        # includes RetroNET-Plugin.h
   - RetroNET-Speech.h
+  - RetroNET-AudioRecorder.h
   - DirEntryReader.c       # needs copyBuf/UpperStr from the program, see public_c_files
 
 # Drop empty '#warning' lines from generated headers (z88dk 2.5 prints garbage for them)
@@ -54,8 +56,9 @@ selector_prefixes: [FONT_]
 
 # Units listed here are exploded into one object per symbol after assignment; symbols that
 # depend on each other cyclically are merged automatically (see Gen.explode in tools/split.py).
-per_function: [multiplayer, ia_control, rn_audiorec, rn_speech, rn_file, rn_dir, rn_tcp, rn_shell, rn_misc, cpm_drive,
-               vdp_init, vdp_screen, vdp_sprite, vdp_gfx, direntry, vt52]
+per_function: [multiplayer, ia_control, rn_file, rn_dir, rn_tcp, rn_shell, rn_misc, cpm_drive,
+               vdp_init, vdp_screen, vdp_sprite, vdp_gfx, direntry, vt52,
+               rn_plugin, rn_math, rn_speech, rn_audio]
 
 # __naked functions that are libraries of asm helpers: one object per helper (see
 # Gen.handle_asm_split). Helpers are named by their label, so rules match them by label name.
@@ -71,8 +74,10 @@ file_defaults:
   RetroNET-IAControl.h: ia_control
   RetroNET-CPMDrive.h: cpm_drive
   RetroNET-Multiplayer.h: multiplayer
-  RetroNET-AudioRecorder.h: rn_audiorec
+  RetroNET-Plugin.h: rn_plugin
+  RetroNET-Math.h: rn_math
   RetroNET-Speech.h: rn_speech
+  RetroNET-AudioRecorder.h: rn_audio
   RetroNET-FileStore.c: rn_misc
   RetroNET-FileStore.h: rn_misc
 default_unit: misc                   # anything landing here is reported as UNMAPPED
@@ -154,8 +159,10 @@ retro:
     - RetroNET-IAControl.h
     - RetroNET-CPMDrive.h
     - RetroNET-Multiplayer.h
-    - RetroNET-AudioRecorder.h
+    - RetroNET-Plugin.h
+    - RetroNET-Math.h
     - RetroNET-Speech.h
+    - RetroNET-AudioRecorder.h
 
   # Symbols (regex) dropped from whatever unit upstream puts them in. Includes the ones that
   # `replace` below provides again in Retro form.

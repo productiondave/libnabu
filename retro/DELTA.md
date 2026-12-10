@@ -77,7 +77,8 @@ Each row says what the Retro target must do. "replace" = hand-written unit in `r
 
 ## 9. Excluded entirely
 
-`RetroNET-FileStore`, `RetroNET-IAControl`, `RetroNET-Multiplayer`, `RetroNET-CPMDrive`, all `hcca_*`.
+`RetroNET-FileStore`, `RetroNET-IAControl`, `RetroNET-Multiplayer`, `RetroNET-CPMDrive`, `RetroNET-Plugin`,
+`RetroNET-Math`, `RetroNET-Speech`, `RetroNET-AudioRecorder` (all talk to the adapter over HCCA), all `hcca_*`.
 `DirEntryReader` is pure CP/M BDOS and stays (it needs the program to supply `copyBuf`/`UpperStr`).
 
 ## 10. Do not carry over
