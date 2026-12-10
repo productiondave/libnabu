@@ -958,7 +958,9 @@ class Gen:
                     idx[l] = [next(iter(owners))]
             edges = [set() for _ in range(n)]
             for i, text in enumerate(u['chunks']):
-                for t in set(re.findall(r'\w+', text)):
+                # comments (C and asm ';') are not references
+                code = re.sub(r';[^\n]*', ' ', strip_comments(text)) if '__asm' in text else strip_comments(text)
+                for t in set(re.findall(r'\w+', code)):
                     for cand in (t, t[1:] if t.startswith('_') else None):
                         for j in idx.get(cand, ()):
                             if j != i:

@@ -122,8 +122,9 @@ rules:
     match: ['^vdp_(clearVRAM|clearScreen|fillScreen|clearRows|loadASCIIFont|putPattern|loadPattern|loadColor|colorizePattern|setBackDropColor|setTextColor)']
   - unit: vdp_init
     match: ['^vdp_init']
-  - unit: vdp_detect         # F18A/PICO9918 probe (uses VRAM 0x3F00 scratch); rarely used
-    match: ['^vdp_detectF18A$', '^_nl_f18aSaved$']
+  # F18A/PICO9918 detection: standalone (borrows VRAM 0x3F00, only needed when asked)
+  - unit: vdp_detect
+    match: ['^_?vdp_detectF18A$', '^_nl_f18aSaved$']
   - unit: vdp_state
     match: ['^_vdp[A-Z]', '^_autoScroll', '^vdp_cursor$']
 
